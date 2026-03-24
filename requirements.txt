@@ -1,0 +1,12 @@
+llmcompressor>=0.5.0
+compressed-tensors
+transformers>=4.45.0
+torch>=2.1.0
+datasets>=2.14.0
+accelerate>=0.30.0
+rouge-score
+matplotlib
+pandas
+tabulate
+tqdm
+psutil

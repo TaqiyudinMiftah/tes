@@ -39,6 +39,19 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip -q && pip install -r requirements.txt -q
 
+      - name: Apply NASA monthly-key compatibility fix
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('run_pipeline.py')
+          text = path.read_text()
+          old = 'keys.update(str(k) for k in param_values.keys() if len(str(k)) == 6 and str(k).isdigit())'
+          new = 'keys.update(str(k) for k in param_values.keys() if len(str(k)) == 6 and str(k).isdigit() and 1 <= int(str(k)[4:]) <= 12)'
+          if old not in text:
+              raise SystemExit('Expected NASA key parsing line not found')
+          path.write_text(text.replace(old, new))
+          PY
+
       - name: Download data, train models, and evaluate
         id: pipeline
         shell: bash
@@ -61,6 +74,17 @@ jobs:
             gh pr comment 1 --body-file /tmp/failure-comment.md || true
             exit "$code"
           fi
+          {
+            echo '### PasarPulse workflow completed'
+            echo
+            cat outputs/RUN_REPORT.md
+            echo
+            echo '#### Metrics'
+            echo '```csv'
+            cat outputs/metrics.csv
+            echo '```'
+          } > /tmp/success-comment.md
+          gh pr comment 1 --body-file /tmp/success-comment.md || true
 
       - name: Show output inventory
         if: always()

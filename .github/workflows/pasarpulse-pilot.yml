@@ -1,6 +1,11 @@
 name: PasarPulse Multimodal Pilot
 
 on:
+  push:
+    branches: [pasarpulse-pilot]
+    paths:
+      - 'pasarpulse/**'
+      - '.github/workflows/pasarpulse-pilot.yml'
   pull_request:
     branches: [main]
     paths:

@@ -1,0 +1,49 @@
+name: PasarPulse Multimodal Pilot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'pasarpulse/**'
+      - '.github/workflows/pasarpulse-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-model-evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pasarpulse
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: pasarpulse/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Download data, train models, and evaluate
+        run: python run_pipeline.py
+
+      - name: Show output inventory
+        if: always()
+        run: find outputs -maxdepth 1 -type f -printf '%f %s bytes\n' | sort || true
+
+      - name: Upload complete data and modeling bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pasarpulse-multimodal-results
+          path: pasarpulse/outputs/
+          if-no-files-found: error
+          retention-days: 30
